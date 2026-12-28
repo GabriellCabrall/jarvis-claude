@@ -40,7 +40,7 @@ Para conferir se deu certo, sem precisar de chamada:
 npm run demo
 ```
 
-A esfera deve aparecer no canto inferior direito, pulsando com uma voz simulada. Para fechar, use o ícone da bandeja (veja abaixo).
+A esfera deve aparecer no canto inferior direito e falar uma frase com a voz do Windows. Depois, a demonstração fecha sozinha.
 
 ## Abrir sozinho nas chamadas
 
@@ -69,7 +69,7 @@ O controle fica no **anel azul da bandeja**, perto do relógio. Se ele não apar
 | Trocar o visual | Botão direito, "Esfera do Jarvis" ou "Rosto do Claude" |
 | Voltar ao lugar original | Botão direito, "Voltar para o canto" |
 | Deixar sempre na tela | Botão direito, "Manter sempre visível" |
-| Ver com voz simulada | Botão direito, "Demonstração (voz simulada)" |
+| Ver e ouvir uma demonstração | Botão direito, "Demonstração com voz" |
 | Reagir a música e outros sons | Botão direito, "Reagir a todo o som do PC" |
 | Fechar | Botão direito, "Fechar o Jarvis" |
 
@@ -89,6 +89,8 @@ Medido em um PC com RTX 5060: cerca de 210 MB de memória e 4% do processador co
 ## Privacidade
 
 O leitor de áudio mede só o volume e o espectro do som que sai do `claude.exe`, em memória. Não grava áudio, não usa o microfone e não envia nada pela internet. A opção "Reagir a todo o som do PC" mede o som do computador inteiro, do mesmo jeito.
+
+Para o arraste com Ctrl funcionar, ele também verifica se a tecla Ctrl e o botão principal do mouse estão apertados. Nenhuma outra tecla é lida, e nada disso é guardado.
 
 ## Desinstalar
 

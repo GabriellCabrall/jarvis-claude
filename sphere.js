@@ -127,24 +127,21 @@ function applyMode() {
 let demo = false, visible = false, target = 0, level = 0, fade = 0, lastAudio = 0;
 const bandsIn = new Float32Array(BANDS), bands = U.uBands.value;
 jarvis.onVisible((v) => { visible = v; });
-const moveBox = document.getElementById('move');
-let ctrlOn = false, movingOn = false;
-jarvis.onMoving((v) => { movingOn = v; ctrlOn = false; moveBox.className = v ? 'on' : ''; });
-document.addEventListener('mousemove', (e) => { // segurar Ctrl em cima da esfera ja permite arrastar
-  const on = e.ctrlKey && visible;
-  if (movingOn || on === ctrlOn || moveBox.classList.contains('drag')) return;
-  ctrlOn = on;
-  moveBox.className = on ? 'on' : '';
-  jarvis.ctrlHover(on);
-});
-moveBox.addEventListener('pointerdown', (e) => {
-  if (e.button !== 0) return;
-  moveBox.setPointerCapture(e.pointerId);
-  moveBox.classList.add('drag');
-  jarvis.dragStart();
-});
-moveBox.addEventListener('lostpointercapture', () => { moveBox.classList.remove('drag'); jarvis.dragEnd(); });
-jarvis.onDemo((v) => { demo = v; });
+const moveBox = document.getElementById('move'); // moldura do modo de mover; o arraste em si fica no main.js
+jarvis.onMoving((v) => { moveBox.className = v ? 'on' : ''; });
+window.speakDemo = async (text, volume) => { // fala com a voz do Windows, de preferencia em portugues
+  if (!speechSynthesis.getVoices().length) await new Promise((ok) => { speechSynthesis.onvoiceschanged = ok; setTimeout(ok, 2000); });
+  const all = speechSynthesis.getVoices().filter((v) => v.localService);
+  const voice = all.find((v) => /^pt-BR/i.test(v.lang) && /maria|francisca|thalita/i.test(v.name)) || all.find((v) => /^pt/i.test(v.lang)) || all[0];
+  if (!voice) throw new Error('nenhuma voz instalada no Windows');
+  const u = new SpeechSynthesisUtterance(text);
+  u.voice = voice; u.lang = voice.lang; u.volume = volume;
+  return new Promise((ok, fail) => {
+    u.onend = () => ok('falou com ' + voice.name);
+    u.onerror = (e) => fail(new Error(e.error));
+    speechSynthesis.speak(u);
+  });
+};
 jarvis.onAudio((m) => {
   lastAudio = performance.now();
   // Escala em dB: voz baixa ja mexe e voz alta nao estoura

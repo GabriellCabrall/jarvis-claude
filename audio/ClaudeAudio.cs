@@ -207,6 +207,19 @@ static class Program {
     return r;
   }
 
+  [DllImport("user32.dll")] static extern short GetAsyncKeyState(int k);
+  [DllImport("user32.dll")] static extern int GetSystemMetrics(int i);
+  // Para arrastar o Jarvis: avisa so quando o Ctrl ou o botao principal do mouse muda. Nenhuma outra tecla e lida.
+  static void WatchMouse() {
+    int last = -1;
+    while (true) {
+      bool ctrl = (GetAsyncKeyState(0x11) & 0x8000) != 0, down = (GetAsyncKeyState(GetSystemMetrics(23) != 0 ? 2 : 1) & 0x8000) != 0;
+      int now = (ctrl ? 1 : 0) + (down ? 2 : 0);
+      if (now != last) { last = now; Emit("{\"ctrl\":" + (ctrl ? "true" : "false") + ",\"down\":" + (down ? "true" : "false") + "}"); }
+      Thread.Sleep(15);
+    }
+  }
+
   static void Emit(string s) { lock (outLock) { Console.Out.Write(s + "\n"); Console.Out.Flush(); } }
 
   static void Fft(double[] re, double[] im) {
@@ -240,6 +253,7 @@ static class Program {
     // Encerra junto com o app: a entrada padrao fecha quando o processo pai termina.
     Thread w = new Thread(delegate() { try { while (Console.In.Read() >= 0) { } } catch { } Environment.Exit(0); });
     w.IsBackground = true; w.Start();
+    if (Array.IndexOf(args, "--mouse") >= 0) { Thread mt = new Thread(WatchMouse); mt.IsBackground = true; mt.Start(); }
 
     Dictionary<int, Capture> caps = new Dictionary<int, Capture>();
     string procName = "claude"; // --name= serve so para testes

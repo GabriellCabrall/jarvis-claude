@@ -13,6 +13,9 @@ const testMs = Number((args.find((a) => a.startsWith('--quit-after=')) || '').sp
 
 let win, tray, audio, quitting = false, retryTimer = null;
 let demo = args.includes('--demo');
+const testing = args.some((a) => a.startsWith('--test-')); // nos testes, o mouse de verdade e ignorado
+const mute = args.includes('--mudo'); // demonstracao so visual, com sinal inventado
+let demoAudio = null;
 let system = args.includes('--system'); // som do PC inteiro (plano B)
 const posFile = (args.find((a) => a.startsWith('--pos-file=')) || '').slice(11) || path.join(__dirname, 'posicao.json');
 const modeFile = path.join(__dirname, 'modo.json');
@@ -29,7 +32,8 @@ function setMode(v) {
   refreshMenu();
 }
 let closing = null;
-let ctrlReady = false, ctrlTimer = null; // Ctrl segurado com o mouse em cima
+let ctrlReady = false;                  // Ctrl segurado com o mouse em cima
+let mouse = { ctrl: false, down: false, since: 0 };
 let moving = false, drag = null, dragTimer = null;
 let cursor = () => screen.getCursorScreenPoint();
 let pinned = false, shown = false, lastVoice = 0, frames = 0, peak = 0;
@@ -39,12 +43,19 @@ else app.whenReady().then(start);
 app.on('second-instance', (_e, argv) => {
   if (argv.includes('--fechar')) { app.quit(); return; }
   if (closing) { clearTimeout(closing); closing = null; log('chamada nova: cancelei o fechamento'); }
+  if (argv.includes('--demo')) { startDemo(); return; }
   if (argv.includes('--auto')) { log('ja estava aberto'); return; } // abertura automatica: nao fixa na tela
   pinned = true; update(); refreshMenu(); });
 app.on('window-all-closed', () => {});
-app.on('before-quit', () => { quitting = true; stopAudio(); });
+app.on('before-quit', () => { quitting = true; stopAudio(); if (demoAudio) demoAudio.kill(); });
 
-const log = (...a) => console.log(new Date().toISOString().slice(11, 23), ...a);
+const logFile = path.join(__dirname, args.some((a) => a.startsWith('--pos-file=')) ? 'teste.log' : 'jarvis.log');
+try { fs.writeFileSync(logFile, ''); } catch {}
+function log(...a) { // registro curto do que o programa fez, sem nada de audio; recomeca a cada abertura
+  const line = [new Date().toTimeString().slice(0, 8), ...a].join(' ');
+  console.log(line);
+  fs.appendFile(logFile, line + '\n', () => {});
+}
 
 function start() {
   win = new BrowserWindow({
@@ -57,7 +68,7 @@ function start() {
     },
   });
   win.setAlwaysOnTop(true, 'screen-saver');
-  win.setIgnoreMouseEvents(true, { forward: true }); // so avisa onde o mouse esta; os cliques passam
+  win.setIgnoreMouseEvents(true); // os cliques passam
   win.webContents.on('console-message', (e) => log('[tela]', e.message));
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
@@ -70,15 +81,13 @@ function start() {
   tray.on('click', () => setMoving(!moving));
   refreshMenu();
 
-  ipcMain.on('ctrl-hover', (_e, on) => ctrlHover(on === true));
-  ipcMain.on('drag-start', startDrag);
-  ipcMain.on('drag-end', endDrag);
+  setInterval(checkCtrl, 50);
   if (args.includes('--test-move')) testMove();
-  if (args.includes('--test-ctrl')) testCtrl();
   if (args.includes('--test-mode')) [[3500, 'rosto'], [8500, 'esfera']].forEach(([ms, v]) => setTimeout(() => { log('modo', v); setMode(v); }, ms));
   ipcMain.once('ready', () => {
     log('esfera pronta');
     startAudio();
+    if (demo && !mute) startDemo();
     setInterval(update, 200);
     update();
   });
@@ -110,27 +119,38 @@ function place() {
 function setMoving(on) {
   if (drag) endDrag();
   moving = on;
-  clearInterval(ctrlTimer);
   ctrlReady = false;
-  win.setIgnoreMouseEvents(!on, { forward: true });
+  win.setIgnoreMouseEvents(!on);
   win.webContents.send('moving', on);
   log(on ? 'modo de mover ligado' : 'modo de mover desligado');
   if (!on) lastVoice = Math.max(lastVoice, Date.now() - HIDE_AFTER_MS + 3000); // deixa ver onde ficou
   update();
   refreshMenu();
 }
-function ctrlHover(on) { // com Ctrl, a esfera aceita o arraste sem passar pela bandeja
-  if (moving || drag || on === ctrlReady) return;
-  if (!on) return setMoving(false);
+const inside = () => {
+  const c = cursor(), w = win.getBounds();
+  return c.x >= w.x && c.y >= w.y && c.x < w.x + w.width && c.y < w.y + w.height;
+};
+function onMouse(m) { // vem do leitor nativo, entao funciona sem a janela ter o foco
+  const pressed = m.down && !mouse.down;
+  mouse = { ctrl: m.ctrl, down: m.down, since: m.ctrl === mouse.ctrl ? mouse.since : Date.now() };
+  if (pressed && (moving || ctrlReady) && inside()) startDrag();
+  if (!m.down && drag) endDrag();
+  checkCtrl();
+}
+function checkCtrl() { // segurar Ctrl em cima por um instante ja permite arrastar, sem passar pela bandeja
+  if (moving || drag || !shown) return;
+  const on = mouse.ctrl && Date.now() - mouse.since > 150 && inside();
+  if (on === ctrlReady || (on && mouse.down)) return;
+  if (!on) { setMoving(false); return; }
   ctrlReady = true;
+  log('Ctrl em cima: pronto para arrastar');
   win.setIgnoreMouseEvents(false);
-  ctrlTimer = setInterval(() => { // seguranca: solta os cliques se o mouse sair de cima
-    const c = cursor(), w = win.getBounds();
-    if (!drag && (c.x < w.x || c.y < w.y || c.x >= w.x + w.width || c.y >= w.y + w.height)) setMoving(false);
-  }, 150);
+  win.webContents.send('moving', true);
 }
 function startDrag() {
   if (!(moving || ctrlReady) || drag) return;
+  log('arraste comecou');
   const c = cursor(), w = win.getBounds();
   drag = { dx: w.x - c.x, dy: w.y - c.y, x: w.x, y: w.y };
   dragTimer = setInterval(() => { const p = cursor(); moveTo(p.x + drag.dx, p.y + drag.dy); }, 16);
@@ -148,6 +168,7 @@ function endDrag() {
   setMoving(false);
 }
 function resetPos() {
+  log('voltar para o canto');
   try { fs.unlinkSync(posFile); } catch {}
   setMoving(false);
   place();
@@ -155,7 +176,7 @@ function resetPos() {
 
 function update() {
   if (!win || win.isDestroyed()) return;
-  const want = demo || pinned || moving || Date.now() - lastVoice < HIDE_AFTER_MS;
+  const want = demo || pinned || moving || ctrlReady || drag || Date.now() - lastVoice < HIDE_AFTER_MS;
   if (want === shown) return;
   shown = want;
   log(want ? 'aparecendo' : 'sumindo');
@@ -172,7 +193,7 @@ function update() {
 function startAudio() {
   const exe = path.join(__dirname, 'audio', 'ClaudeAudio.exe');
   if (!fs.existsSync(exe)) { log('falta audio/ClaudeAudio.exe: rode "npm run build-audio"'); return; }
-  const child = spawn(exe, ['watch', ...(system ? ['--system'] : []), ...args.filter((a) => a.startsWith('--name='))], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
+  const child = spawn(exe, ['watch', '--mouse', ...(system ? ['--system'] : []), ...args.filter((a) => a.startsWith('--name='))], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
   audio = child;
   let buf = '';
   child.stdin.on('error', () => {});
@@ -183,6 +204,7 @@ function startAudio() {
     for (const line of lines) {
       let m;
       try { m = JSON.parse(line); } catch { continue; }
+      if (m.ctrl !== undefined) { if (!testing) onMouse(m); continue; }
       if (m.rms === undefined) {
         log('[audio]', line);
         if (m.ended && m.left === 0) callEnded();
@@ -219,6 +241,48 @@ function stopAudio() {
   if (child) child.kill();
 }
 
+// Demonstracao: a voz do Windows fala uma frase, e a boca segue esse som de verdade
+const DEMO_TEXT = 'Oi! Esta é uma demonstração. É assim que eu me mexo quando estou falando com você. Ficou bom?';
+function startDemo() {
+  if (demoAudio) return;
+  demo = true;
+  update();
+  refreshMenu();
+  demoAudio = spawn(path.join(__dirname, 'audio', 'ClaudeAudio.exe'), ['watch', '--name=' + path.basename(process.execPath, '.exe')], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
+  const child = demoAudio;
+  child.on('error', (e) => { log('demonstracao:', e.message); endDemo(); });
+  child.stdin.on('error', () => {});
+  let buf = '', top = 0, count = 0;
+  child.stdout.on('data', (d) => {
+    buf += d;
+    const lines = buf.split('\n');
+    buf = lines.pop();
+    for (const l of lines) try {
+      const m = JSON.parse(l);
+      if (m.rms === undefined || child !== demoAudio) continue;
+      top = Math.max(top, m.rms); count++;
+      win.webContents.send('audio', m);
+    } catch {}
+  });
+  const vol = Number((args.find((a) => a.startsWith('--volume=')) || '').split('=')[1]) || 1;
+  // o "true" conta como clique do usuario, exigido para a pagina poder falar
+  win.webContents.executeJavaScript(`speakDemo(${JSON.stringify(DEMO_TEXT)}, ${vol})`, true)
+    .then((r) => log('demonstracao:', r, '| quadros', count, '| pico', top), (e) => log('demonstracao falhou:', e.message))
+    .finally(() => { if (child === demoAudio) endDemo(); });
+}
+function endDemo() {
+  const child = demoAudio;
+  demoAudio = null;
+  demo = false;
+  if (child) child.kill();
+  if (win.isDestroyed()) return;
+  win.webContents.executeJavaScript('speechSynthesis.cancel()').catch(() => {});
+  lastVoice = Math.max(lastVoice, Date.now() - HIDE_AFTER_MS + 2000);
+  update();
+  refreshMenu();
+  if (args.includes('--demo')) setTimeout(() => app.quit(), 3500); // "npm run demo" termina sozinho
+}
+
 function refreshMenu() {
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Esfera do Jarvis', type: 'radio', checked: mode === 'esfera', click: () => setMode('esfera') },
@@ -228,14 +292,14 @@ function refreshMenu() {
     { label: 'Voltar para o canto', click: resetPos },
     { type: 'separator' },
     { label: 'Manter sempre visível', type: 'checkbox', checked: pinned, click: (i) => { pinned = i.checked; update(); } },
-    { label: 'Demonstração (voz simulada)', type: 'checkbox', checked: demo, click: (i) => { demo = i.checked; win.webContents.send('demo', demo); update(); } },
+    { label: 'Demonstração com voz', type: 'checkbox', checked: demo, click: () => (demo ? endDemo() : startDemo()) },
     { label: 'Reagir a todo o som do PC', type: 'checkbox', checked: system, click: (i) => { system = i.checked; stopAudio(); startAudio(); } },
     { type: 'separator' },
     { label: 'Fechar o Jarvis', click: () => app.quit() },
   ]));
 }
 
-ipcMain.handle('config', () => ({ demo, mode }));
+ipcMain.handle('config', () => ({ demo: demo && mute, mode }));
 
 function trayIcon() { // anel azul desenhado na hora, para nao depender de arquivo
   const n = 32, b = Buffer.alloc(n * n * 4);
@@ -257,38 +321,29 @@ async function shot() {
   log('captura', f);
 }
 
-// Teste: Ctrl + arrastar, tambem com cursor simulado
-function testCtrl() {
-  const at = (ms, f) => setTimeout(f, ms);
-  const b = () => win.getBounds();
-  let c = null;
-  const ev = (type, ctrl) => win.webContents.sendInputEvent({ type, x: 230, y: 230, button: type === 'mouseMove' ? undefined : 'left', clickCount: 1, modifiers: ctrl ? ['control'] : [] });
-  at(1200, () => { c = { x: b().x + 230, y: b().y + 230 }; cursor = () => c; lastVoice = Date.now(); update(); });
-  at(2200, () => { ev('mouseMove', false); });
-  at(2500, () => { log('mouse em cima sem Ctrl, pronto para arrastar:', ctrlReady); ev('mouseMove', true); });
-  at(4500, () => { log('com Ctrl, pronto para arrastar:', ctrlReady); ev('mouseMove', false); });
-  at(4800, () => { log('soltou o Ctrl:', ctrlReady); ev('mouseMove', true); });
-  at(5100, () => { log('antes', JSON.stringify(b())); ev('mouseDown', true); });
-  at(5300, () => { c = { x: c.x - 300, y: c.y - 100 }; });
-  at(5600, () => ev('mouseUp', true));
-  at(5900, () => { log('depois', JSON.stringify(b()), 'pronto:', ctrlReady); ev('mouseMove', true); });
-  at(6200, () => { log('Ctrl de novo:', ctrlReady); c = { x: 5, y: 5 }; });
-  at(6600, () => log('mouse saiu de cima:', ctrlReady));
-}
-
-// Teste: arrasta com eventos e cursor simulados, sem mexer no mouse do usuario
+// Teste do movimento, com cursor e botoes simulados, sem mexer no mouse do usuario
 function testMove() {
-  const at = (ms, f) => setTimeout(f, ms);
+  const at = (ms, f) => setTimeout(f, ms), b = () => win.getBounds();
   let c = { x: 0, y: 0 };
-  const ev = (type) => win.webContents.sendInputEvent({ type, x: 230, y: 230, button: 'left', clickCount: 1 });
-  at(1500, () => { cursor = () => c; setMoving(true); });
-  at(6000, () => { log('antes', JSON.stringify(win.getBounds())); ev('mouseDown'); });
-  at(6200, () => ev('mouseUp'));
-  at(6500, () => { log('clique sem arrastar, ainda movendo:', moving); ev('mouseDown'); });
-  at(6700, () => { c = { x: -500, y: -200 }; });
-  at(7000, () => ev('mouseUp'));
-  at(7300, () => { log('depois', JSON.stringify(win.getBounds()), 'movendo:', moving); setMoving(true); ev('mouseDown'); });
-  at(7600, () => { c = { x: -9000, y: -9000 }; });
-  at(7900, () => ev('mouseUp'));
-  at(8200, () => log('jogada para fora da tela, ficou em', JSON.stringify(win.getBounds())));
+  const over = () => { c = { x: b().x + 230, y: b().y + 230 }; };
+  const btn = (ctrl, down) => onMouse({ ctrl, down });
+  const pull = (t, ctrl, dx, dy, name) => {
+    at(t, () => { over(); btn(ctrl, false); });
+    at(t + 300, () => btn(ctrl, true));
+    at(t + 450, () => { c = { x: c.x + dx, y: c.y + dy }; });
+    at(t + 600, () => btn(ctrl, false));
+    at(t + 700, () => { btn(false, false); log('>>', name, JSON.stringify(b()), 'movendo', moving, 'ctrl', ctrlReady); });
+  };
+  at(1200, () => { cursor = () => c; lastVoice = Date.now(); update(); log('>> inicio', JSON.stringify(b())); });
+  pull(1500, false, -100, -50, 'sem Ctrl nem anel (nao pode mover)');
+  pull(2300, true, -100, -50, 'com Ctrl');
+  at(3100, () => setMoving(true));
+  pull(3200, false, 0, 0, 'anel, clique parado (continua no modo)');
+  pull(4000, false, -100, -50, 'pelo anel');
+  at(4800, () => { setMode('esfera'); setMode('rosto'); resetPos(); });
+  pull(5000, true, -300, -100, 'com Ctrl depois de voltar para o canto e trocar o modo');
+  at(5800, () => { lastVoice = 0; update(); });
+  at(7200, () => { log('>> escondido, visivel:', win.isVisible()); lastVoice = Date.now(); update(); });
+  pull(7400, true, 50, 50, 'com Ctrl depois de sumir e voltar');
+  pull(8200, true, -9000, -9000, 'jogado para fora');
 }
