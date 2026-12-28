@@ -61,13 +61,13 @@ Depois, abra uma sessão nova do Claude Code e use `/voice call`.
 
 ## No Mac
 
-> **Em teste:** esta versão foi escrita em um PC com Windows e ainda não rodou em um Mac de verdade.
+> **Em teste:** esta versão compila e reconhece uma chamada simulada em um Mac do GitHub, mas ainda não foi testada em uma chamada de voz de verdade.
 
 Você precisa de:
 
 - **macOS 14.2** ou mais novo
 - **[Node.js](https://nodejs.org)** 22.12 ou mais novo
-- **Ferramentas da Apple**, que incluem o Git e o compilador: `xcode-select --install`
+- **Ferramentas da Apple**, que incluem o Git e o compilador: rode `xcode-select --install` no Terminal e espere terminar. Se disser que já estão instaladas, tudo bem
 - **Claude Code** com chamadas de voz (`/voice call`)
 
 No Terminal, uma linha por vez:
@@ -81,17 +81,19 @@ npm run setup
 npm run demo
 ```
 
-Na primeira vez, o Mac pergunta se o **Electron** pode gravar o áudio do sistema. Permita e rode `npm run demo` de novo. O Jarvis só mede o volume, mas o Mac usa essa mesma permissão para tudo.
+Na primeira vez, o Mac pergunta se o **Electron** pode gravar o áudio do sistema. Permita e rode `npm run demo` de novo: a esfera deve aparecer, falar uma frase e se mexer com a voz. O Jarvis só mede o volume, mas o Mac usa essa mesma permissão para tudo.
 
 Para abrir sozinho nas chamadas, rode `npm run vigia:ligar` e abra uma sessão nova do Claude Code. Para abrir na mão, use `npm start`.
 
 O que muda em relação ao Windows:
 
-- O anel azul fica na **barra de menus**, no alto da tela. Clique nele para abrir o menu.
+- O anel azul fica na **barra de menus**, no alto da tela. Clique nele para abrir o menu e, por exemplo, trocar a esfera pelo "Rosto do Claude".
 - Para mover, segure **Command (⌘)** em vez de Ctrl.
 - Guarde o projeto na sua pasta pessoal, como acima. Em Documentos ou na Mesa, o Mac pede outra permissão.
 
-Se a janela aparece mas não se mexe com a voz, abra Ajustes do Sistema > Privacidade e Segurança > Gravação de Tela e do Áudio do Sistema e ligue o Electron. Para ver o que o Jarvis enxerga durante uma chamada, rode `./audio/JarvisMac list`.
+Se a janela aparece mas não se mexe com a voz, abra Ajustes do Sistema > Privacidade e Segurança > Gravação de Tela e do Áudio do Sistema e ligue o Electron.
+
+Para pedir ajuda com um problema, mande um print, o arquivo `jarvis.log` da pasta do projeto e o resultado de `./audio/JarvisMac list`, rodado durante uma chamada.
 
 ## Usar
 
