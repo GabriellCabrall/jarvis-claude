@@ -29,13 +29,15 @@ function setMode(v) {
   refreshMenu();
 }
 let closing = null;
+let ctrlReady = false, ctrlTimer = null; // Ctrl segurado com o mouse em cima
 let moving = false, drag = null, dragTimer = null;
 let cursor = () => screen.getCursorScreenPoint();
 let pinned = false, shown = false, lastVoice = 0, frames = 0, peak = 0;
 
-if (!app.requestSingleInstanceLock()) app.quit();
+if (!app.requestSingleInstanceLock() || args.includes('--fechar')) app.quit();
 else app.whenReady().then(start);
 app.on('second-instance', (_e, argv) => {
+  if (argv.includes('--fechar')) { app.quit(); return; }
   if (closing) { clearTimeout(closing); closing = null; log('chamada nova: cancelei o fechamento'); }
   if (argv.includes('--auto')) { log('ja estava aberto'); return; } // abertura automatica: nao fixa na tela
   pinned = true; update(); refreshMenu(); });
@@ -55,7 +57,7 @@ function start() {
     },
   });
   win.setAlwaysOnTop(true, 'screen-saver');
-  win.setIgnoreMouseEvents(true);
+  win.setIgnoreMouseEvents(true, { forward: true }); // so avisa onde o mouse esta; os cliques passam
   win.webContents.on('console-message', (e) => log('[tela]', e.message));
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
@@ -68,9 +70,11 @@ function start() {
   tray.on('click', () => setMoving(!moving));
   refreshMenu();
 
+  ipcMain.on('ctrl-hover', (_e, on) => ctrlHover(on === true));
   ipcMain.on('drag-start', startDrag);
   ipcMain.on('drag-end', endDrag);
   if (args.includes('--test-move')) testMove();
+  if (args.includes('--test-ctrl')) testCtrl();
   if (args.includes('--test-mode')) [[3500, 'rosto'], [8500, 'esfera']].forEach(([ms, v]) => setTimeout(() => { log('modo', v); setMode(v); }, ms));
   ipcMain.once('ready', () => {
     log('esfera pronta');
@@ -106,15 +110,27 @@ function place() {
 function setMoving(on) {
   if (drag) endDrag();
   moving = on;
-  win.setIgnoreMouseEvents(!on);
+  clearInterval(ctrlTimer);
+  ctrlReady = false;
+  win.setIgnoreMouseEvents(!on, { forward: true });
   win.webContents.send('moving', on);
   log(on ? 'modo de mover ligado' : 'modo de mover desligado');
   if (!on) lastVoice = Math.max(lastVoice, Date.now() - HIDE_AFTER_MS + 3000); // deixa ver onde ficou
   update();
   refreshMenu();
 }
+function ctrlHover(on) { // com Ctrl, a esfera aceita o arraste sem passar pela bandeja
+  if (moving || drag || on === ctrlReady) return;
+  if (!on) return setMoving(false);
+  ctrlReady = true;
+  win.setIgnoreMouseEvents(false);
+  ctrlTimer = setInterval(() => { // seguranca: solta os cliques se o mouse sair de cima
+    const c = cursor(), w = win.getBounds();
+    if (!drag && (c.x < w.x || c.y < w.y || c.x >= w.x + w.width || c.y >= w.y + w.height)) setMoving(false);
+  }, 150);
+}
 function startDrag() {
-  if (!moving || drag) return;
+  if (!(moving || ctrlReady) || drag) return;
   const c = cursor(), w = win.getBounds();
   drag = { dx: w.x - c.x, dy: w.y - c.y, x: w.x, y: w.y };
   dragTimer = setInterval(() => { const p = cursor(); moveTo(p.x + drag.dx, p.y + drag.dy); }, 16);
@@ -126,8 +142,8 @@ function endDrag() {
   moveTo(p.x + drag.dx, p.y + drag.dy);
   const w = win.getBounds(), moved = Math.hypot(w.x - drag.x, w.y - drag.y) > 4;
   drag = null;
-  if (!moved) return; // clique sem arrastar: continua no modo de mover
-  try { fs.writeFileSync(posFile, JSON.stringify({ x: w.x, y: w.y })); log('posicao salva', w.x, w.y); }
+  if (!moved && moving) return; // clique sem arrastar: continua no modo de mover
+  if (moved) try { fs.writeFileSync(posFile, JSON.stringify({ x: w.x, y: w.y })); log('posicao salva', w.x, w.y); }
   catch (e) { log('nao consegui salvar a posicao:', e.message); }
   setMoving(false);
 }
@@ -239,6 +255,25 @@ async function shot() {
   const f = `${shotArg.slice(7)}-${++shotN}.png`;
   fs.writeFileSync(f, img.toPNG());
   log('captura', f);
+}
+
+// Teste: Ctrl + arrastar, tambem com cursor simulado
+function testCtrl() {
+  const at = (ms, f) => setTimeout(f, ms);
+  const b = () => win.getBounds();
+  let c = null;
+  const ev = (type, ctrl) => win.webContents.sendInputEvent({ type, x: 230, y: 230, button: type === 'mouseMove' ? undefined : 'left', clickCount: 1, modifiers: ctrl ? ['control'] : [] });
+  at(1200, () => { c = { x: b().x + 230, y: b().y + 230 }; cursor = () => c; lastVoice = Date.now(); update(); });
+  at(2200, () => { ev('mouseMove', false); });
+  at(2500, () => { log('mouse em cima sem Ctrl, pronto para arrastar:', ctrlReady); ev('mouseMove', true); });
+  at(4500, () => { log('com Ctrl, pronto para arrastar:', ctrlReady); ev('mouseMove', false); });
+  at(4800, () => { log('soltou o Ctrl:', ctrlReady); ev('mouseMove', true); });
+  at(5100, () => { log('antes', JSON.stringify(b())); ev('mouseDown', true); });
+  at(5300, () => { c = { x: c.x - 300, y: c.y - 100 }; });
+  at(5600, () => ev('mouseUp', true));
+  at(5900, () => { log('depois', JSON.stringify(b()), 'pronto:', ctrlReady); ev('mouseMove', true); });
+  at(6200, () => { log('Ctrl de novo:', ctrlReady); c = { x: 5, y: 5 }; });
+  at(6600, () => log('mouse saiu de cima:', ctrlReady));
 }
 
 // Teste: arrasta com eventos e cursor simulados, sem mexer no mouse do usuario

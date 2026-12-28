@@ -128,7 +128,15 @@ let demo = false, visible = false, target = 0, level = 0, fade = 0, lastAudio = 
 const bandsIn = new Float32Array(BANDS), bands = U.uBands.value;
 jarvis.onVisible((v) => { visible = v; });
 const moveBox = document.getElementById('move');
-jarvis.onMoving((v) => { moveBox.className = v ? 'on' : ''; });
+let ctrlOn = false, movingOn = false;
+jarvis.onMoving((v) => { movingOn = v; ctrlOn = false; moveBox.className = v ? 'on' : ''; });
+document.addEventListener('mousemove', (e) => { // segurar Ctrl em cima da esfera ja permite arrastar
+  const on = e.ctrlKey && visible;
+  if (movingOn || on === ctrlOn || moveBox.classList.contains('drag')) return;
+  ctrlOn = on;
+  moveBox.className = on ? 'on' : '';
+  jarvis.ctrlHover(on);
+});
 moveBox.addEventListener('pointerdown', (e) => {
   if (e.button !== 0) return;
   moveBox.setPointerCapture(e.pointerId);

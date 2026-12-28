@@ -65,7 +65,7 @@ O controle fica no **anel azul da bandeja**, perto do relógio. Se ele não apar
 
 | Para | Faça |
 |---|---|
-| Mover | Clique no anel, arraste a esfera ou o rosto e solte |
+| Mover | Segure **Ctrl** com o mouse em cima, arraste e solte. Ou clique no anel e arraste |
 | Trocar o visual | Botão direito, "Esfera do Jarvis" ou "Rosto do Claude" |
 | Voltar ao lugar original | Botão direito, "Voltar para o canto" |
 | Deixar sempre na tela | Botão direito, "Manter sempre visível" |
