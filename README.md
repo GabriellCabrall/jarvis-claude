@@ -2,55 +2,107 @@
 
 Um companheiro que flutua na tela do Windows e reage à voz do Claude durante as chamadas de voz do Claude Code (`/voice call`).
 
-- **Esfera do Jarvis:** esfera holográfica azul, com anéis e partículas que pulsam com a voz.
-- **Rosto do Claude:** um robozinho branco e azul que olha em volta, pisca e mexe a boca enquanto fala.
+| Esfera do Jarvis | Rosto do Claude |
+|---|---|
+| ![Esfera holográfica azul com anéis e partículas](docs/esfera.png) | ![Robozinho branco e azul com olhos grandes](docs/rosto.png) |
+| Anéis e partículas que pulsam com a voz | Olha em volta, pisca e mexe a boca enquanto fala |
 
-A janela é transparente, fica por cima das outras e deixa os cliques passarem. Ela aparece quando sai som e some depois de 12 segundos de silêncio. O programa fecha quando a chamada termina.
+- A janela é transparente, fica por cima das outras e deixa os cliques passarem.
+- Aparece quando sai som e some depois de 12 segundos de silêncio.
+- Pode abrir sozinho quando a chamada começa e fecha quando ela termina.
+
+## O que você precisa
+
+- **Windows 11**
+- **[Node.js](https://nodejs.org)** 22.12 ou mais novo
+- **[Git](https://git-scm.com/download/win)**, para baixar o projeto
+- **Claude Code** com chamadas de voz (`/voice call`)
+
+Não precisa instalar compilador: o projeto usa o de C# que já vem no Windows.
 
 ## Instalar
 
-Precisa de Windows 11 e Node 22.12 ou mais novo.
+Abra o PowerShell na pasta onde quer guardar o projeto e rode, uma linha por vez:
 
-```
+```powershell
+git clone https://github.com/GabriellCabrall/jarvis-claude.git
+cd jarvis-claude
 npm install
 npm run setup
 ```
 
-O `setup` baixa o Electron e compila os dois programas de `audio/` com o compilador C# que já vem no Windows.
+- `npm install` baixa as bibliotecas.
+- `npm run setup` baixa o Electron, que é a janela do programa, e monta os dois programas da pasta `audio`.
+
+Para conferir se deu certo, sem precisar de chamada:
+
+```powershell
+npm run demo
+```
+
+A esfera deve aparecer no canto inferior direito, pulsando com uma voz simulada. Para fechar, use o ícone da bandeja (veja abaixo).
+
+## Abrir sozinho nas chamadas
+
+O **vigia** é um programa pequeno, sem janela, que inicia junto com o Claude Code. Quando você começa uma chamada, ele abre o Jarvis. Para ligar:
+
+```powershell
+npm run vigia:ligar
+```
+
+Depois, abra uma sessão nova do Claude Code e use `/voice call`.
+
+- O comando acrescenta um gancho `SessionStart` ao `settings.json` do Claude Code e guarda uma cópia do arquivo anterior em `settings.json.antes-do-jarvis`.
+- O vigia usa cerca de 22 MB de memória e se encerra um minuto depois que não há mais nenhum Claude Code aberto.
+- Se mudar a pasta do projeto de lugar, rode o comando de novo.
+- Para desligar: `npm run vigia:desligar`.
 
 ## Usar
 
-- **Abrir:** dois cliques em `Abrir Jarvis.cmd`.
-- **Ver sem chamada:** `npm run demo`, com voz simulada.
-- **Mover:** clique no anel azul da bandeja, arraste e solte.
-- **Trocar entre esfera e rosto, ou fechar:** botão direito no anel azul da bandeja.
+Sem o vigia, abra com dois cliques em `Abrir Jarvis.cmd`.
 
-### Abrir sozinho nas chamadas
+O controle fica no **anel azul da bandeja**, perto do relógio. Se ele não aparecer, clique na setinha `^`.
 
-O `JarvisVigia.exe` percebe o começo de uma chamada e abre o Jarvis. Para ele iniciar junto com o Claude Code, acrescente ao `settings.json` do Claude Code, com o caminho da sua pasta:
+| Para | Faça |
+|---|---|
+| Mover | Clique no anel, arraste a esfera ou o rosto e solte |
+| Trocar o visual | Botão direito, "Esfera do Jarvis" ou "Rosto do Claude" |
+| Voltar ao lugar original | Botão direito, "Voltar para o canto" |
+| Deixar sempre na tela | Botão direito, "Manter sempre visível" |
+| Ver com voz simulada | Botão direito, "Demonstração (voz simulada)" |
+| Reagir a música e outros sons | Botão direito, "Reagir a todo o som do PC" |
+| Fechar | Botão direito, "Fechar o Jarvis" |
 
-```json
-{
-  "hooks": {
-    "SessionStart": [
-      { "hooks": [{ "type": "command", "command": "\"C:/caminho/jarvis-claude/audio/JarvisVigia.exe\" start", "timeout": 10 }] }
-    ]
-  }
-}
-```
+O visual e a posição escolhidos ficam salvos.
+
+## Se algo não funcionar
+
+- **Nada aparece na chamada:** a janela só surge quando sai som. Veja se o anel está na bandeja; se não estiver, abra o `Abrir Jarvis.cmd`.
+- **O Jarvis não abre sozinho:** rode `npm run vigia:ligar` e abra uma sessão nova do Claude Code.
+- **"Falta o JarvisVigia.exe" ou "falta audio/ClaudeAudio.exe":** rode `npm run setup`.
+- **O `setup` falha ao substituir um arquivo:** feche o Jarvis e todas as sessões do Claude Code, espere um minuto e tente de novo.
+
+## Quanto usa
+
+Medido em um PC com RTX 5060: cerca de 210 MB de memória e 4% do processador com a esfera ou o rosto na tela.
 
 ## Privacidade
 
 O leitor de áudio mede só o volume e o espectro do som que sai do `claude.exe`, em memória. Não grava áudio, não usa o microfone e não envia nada pela internet. A opção "Reagir a todo o som do PC" mede o som do computador inteiro, do mesmo jeito.
 
-## Arquivos
+## Desinstalar
+
+Rode `npm run vigia:desligar`, feche o Jarvis pela bandeja e apague a pasta do projeto.
+
+## Como é feito
 
 | Arquivo | O que faz |
 |---|---|
-| `main.js` | janela, bandeja, posição e início do leitor de áudio |
-| `sphere.js` | esfera, sinal de voz e troca de modo |
+| `main.js` | janela, bandeja, posição e início do leitor de áudio (Electron) |
+| `sphere.js` | esfera (Three.js), sinal de voz e troca de visual |
 | `face.js` | robô, desenhado por fórmulas na placa de vídeo |
 | `audio/ClaudeAudio.cs` | mede o som do Claude (process loopback do WASAPI) |
-| `audio/JarvisVigia.cs` | abre o Jarvis quando uma chamada começa |
+| `audio/JarvisVigia.cs` | vigia: abre o Jarvis quando uma chamada começa |
+| `scripts/vigia.mjs` | liga e desliga o vigia no Claude Code |
 
-O vigia reconhece a chamada pelo processo `--voice-call-helper` do Claude Code, um detalhe interno que pode mudar em versões futuras.
+O vigia reconhece a chamada pelo processo `--voice-call-helper` do Claude Code. É um detalhe interno, que pode mudar em versões futuras.
