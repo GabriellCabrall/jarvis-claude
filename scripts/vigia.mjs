@@ -7,11 +7,12 @@ import { fileURLToPath } from 'node:url';
 
 const action = process.argv[2];
 if (!['ligar', 'desligar'].includes(action)) { console.error('Use: node scripts/vigia.mjs ligar | desligar'); process.exit(1); }
-const exe = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'audio', 'JarvisVigia.exe');
+const program = process.platform === 'darwin' ? 'JarvisMac' : 'JarvisVigia.exe';
+const exe = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'audio', program);
 const dir = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
 const file = path.join(dir, 'settings.json');
 
-if (action === 'ligar' && !fs.existsSync(exe)) { console.error('Falta o JarvisVigia.exe. Rode antes: npm run setup'); process.exit(1); }
+if (action === 'ligar' && !fs.existsSync(exe)) { console.error(`Falta o ${program}. Rode antes: npm run setup`); process.exit(1); }
 let cfg = {};
 if (fs.existsSync(file)) {
   try { cfg = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '')); }
@@ -20,7 +21,7 @@ if (fs.existsSync(file)) {
 }
 // tira a versão antiga, sem mexer nos outros ganchos
 const groups = (cfg.hooks?.SessionStart ?? [])
-  .map((g) => ({ ...g, hooks: (g.hooks ?? []).filter((h) => !String(h.command).includes('JarvisVigia.exe')) }))
+  .map((g) => ({ ...g, hooks: (g.hooks ?? []).filter((h) => !String(h.command).includes(program)) }))
   .filter((g) => g.hooks.length);
 if (action === 'ligar') groups.push({ hooks: [{ type: 'command', command: `"${path.resolve(exe).replaceAll('\\', '/')}" start`, timeout: 10 }] });
 cfg.hooks = { ...cfg.hooks, SessionStart: groups };

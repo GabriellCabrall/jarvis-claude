@@ -1,6 +1,6 @@
 # Ideias para depois
 
-Nada daqui foi feito ainda.
+O que não está marcado ainda não foi feito.
 
 ## Janela de personalização
 
@@ -22,8 +22,8 @@ Cuidado: com transparência, o que está atrás da janela não pode ficar difíc
 ## Versão para Mac
 
 - [ ] Primeiro, um teste pequeno em um Mac de verdade: captar só o som do Claude.
-- [ ] Refazer o leitor de áudio, que hoje só existe para Windows. O Mac tem um recurso equivalente; projetos que o usam pedem macOS 14.2 ou mais novo.
-- [ ] Refazer o vigia e confirmar se a chamada de voz do Claude Code funciona do mesmo jeito por dentro.
-- [ ] Avisar quando faltar a permissão de gravar o áudio do sistema, porque o Mac entrega só silêncio nesse caso.
+- [x] Escrever o leitor de áudio e o vigia para Mac (`audio/mac/main.swift`). Falta compilar e testar em um Mac.
+- [ ] Confirmar em um Mac se a voz sai do processo `--voice-call-helper`, como no Windows.
+- [x] Avisar, na demonstração, quando faltar a permissão de gravar o áudio do sistema, porque o Mac entrega só silêncio nesse caso.
 
 A esfera, o rosto e a janela devem ser aproveitados com pequenos ajustes.

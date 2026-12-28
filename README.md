@@ -1,6 +1,6 @@
 # Jarvis para o Claude
 
-Um companheiro que flutua na tela do Windows e reage à voz do Claude durante as chamadas de voz do Claude Code (`/voice call`).
+Um companheiro que flutua na tela do Windows ou do Mac e reage à voz do Claude durante as chamadas de voz do Claude Code (`/voice call`).
 
 | Esfera do Jarvis | Rosto do Claude |
 |---|---|
@@ -12,6 +12,8 @@ Um companheiro que flutua na tela do Windows e reage à voz do Claude durante as
 - Pode abrir sozinho quando a chamada começa e fecha quando ela termina.
 
 ## O que você precisa
+
+Para Mac, veja [No Mac](#no-mac).
 
 - **Windows 11**
 - **[Node.js](https://nodejs.org)** 22.12 ou mais novo
@@ -56,6 +58,40 @@ Depois, abra uma sessão nova do Claude Code e use `/voice call`.
 - O vigia usa cerca de 22 MB de memória e se encerra um minuto depois que não há mais nenhum Claude Code aberto.
 - Se mudar a pasta do projeto de lugar, rode o comando de novo.
 - Para desligar: `npm run vigia:desligar`.
+
+## No Mac
+
+> **Em teste:** esta versão foi escrita em um PC com Windows e ainda não rodou em um Mac de verdade.
+
+Você precisa de:
+
+- **macOS 14.2** ou mais novo
+- **[Node.js](https://nodejs.org)** 22.12 ou mais novo
+- **Ferramentas da Apple**, que incluem o Git e o compilador: `xcode-select --install`
+- **Claude Code** com chamadas de voz (`/voice call`)
+
+No Terminal, uma linha por vez:
+
+```bash
+cd ~
+git clone https://github.com/GabriellCabrall/jarvis-claude.git
+cd jarvis-claude
+npm install
+npm run setup
+npm run demo
+```
+
+Na primeira vez, o Mac pergunta se o **Electron** pode gravar o áudio do sistema. Permita e rode `npm run demo` de novo. O Jarvis só mede o volume, mas o Mac usa essa mesma permissão para tudo.
+
+Para abrir sozinho nas chamadas, rode `npm run vigia:ligar` e abra uma sessão nova do Claude Code. Para abrir na mão, use `npm start`.
+
+O que muda em relação ao Windows:
+
+- O anel azul fica na **barra de menus**, no alto da tela. Clique nele para abrir o menu.
+- Para mover, segure **Command (⌘)** em vez de Ctrl.
+- Guarde o projeto na sua pasta pessoal, como acima. Em Documentos ou na Mesa, o Mac pede outra permissão.
+
+Se a janela aparece mas não se mexe com a voz, abra Ajustes do Sistema > Privacidade e Segurança > Gravação de Tela e do Áudio do Sistema e ligue o Electron. Para ver o que o Jarvis enxerga durante uma chamada, rode `./audio/JarvisMac list`.
 
 ## Usar
 
@@ -105,6 +141,9 @@ Rode `npm run vigia:desligar`, feche o Jarvis pela bandeja e apague a pasta do p
 | `face.js` | robô, desenhado por fórmulas na placa de vídeo |
 | `audio/ClaudeAudio.cs` | mede o som do Claude (process loopback do WASAPI) |
 | `audio/JarvisVigia.cs` | vigia: abre o Jarvis quando uma chamada começa |
+| `audio/mac/main.swift` | leitor de áudio e vigia do Mac (Core Audio taps) |
+| `scripts/build-audio.mjs` | monta os programas da pasta `audio` |
+| `scripts/abrir.mjs` | abre o Jarvis no Windows e no Mac |
 | `scripts/vigia.mjs` | liga e desliga o vigia no Claude Code |
 
 O vigia reconhece a chamada pelo processo `--voice-call-helper` do Claude Code. É um detalhe interno, que pode mudar em versões futuras.

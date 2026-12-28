@@ -1,9 +1,12 @@
 // Janela transparente da esfera + icone na bandeja + leitor de audio.
-const { app, BrowserWindow, Tray, Menu, nativeImage, screen, ipcMain } = require('electron');
+const { app, BrowserWindow, Tray, Menu, nativeImage, screen, ipcMain, dialog } = require('electron');
 const { spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 
+const MAC = process.platform === 'darwin';
+const READER = path.join(__dirname, 'audio', MAC ? 'JarvisMac' : 'ClaudeAudio.exe'); // leitor de audio nativo
+const KEY = MAC ? 'Command' : 'Ctrl'; // no Mac, Ctrl + clique ja e o botao direito
 const args = process.argv.slice(1);
 const SIZE = 460;            // tamanho da janela, em pixels
 const HIDE_AFTER_MS = Number((args.find((a) => a.startsWith('--hide-after=')) || '').split('=')[1]) || 12000; // some depois deste tempo de silencio
@@ -15,7 +18,7 @@ let win, tray, audio, quitting = false, retryTimer = null;
 let demo = args.includes('--demo');
 const testing = args.some((a) => a.startsWith('--test-')); // nos testes, o mouse de verdade e ignorado
 const mute = args.includes('--mudo'); // demonstracao so visual, com sinal inventado
-let demoAudio = null;
+let demoAudio = null, warning = null;
 let system = args.includes('--system'); // som do PC inteiro (plano B)
 const posFile = (args.find((a) => a.startsWith('--pos-file=')) || '').slice(11) || path.join(__dirname, 'posicao.json');
 const modeFile = path.join(__dirname, 'modo.json');
@@ -58,6 +61,7 @@ function log(...a) { // registro curto do que o programa fez, sem nada de audio;
 
 function start() {
   try { fs.writeFileSync(logFile, ''); } catch {} // so quem ficou com a janela zera o registro
+  if (MAC) app.dock.hide(); // so o anel na barra de menus, sem icone no Dock
   win = new BrowserWindow({
     width: SIZE, height: SIZE, show: false, frame: false, transparent: true, backgroundColor: '#00000000',
     resizable: false, movable: false, minimizable: false, maximizable: false, fullscreenable: false,
@@ -68,6 +72,7 @@ function start() {
     },
   });
   win.setAlwaysOnTop(true, 'screen-saver');
+  if (MAC) win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); // aparece em todas as mesas e sobre a tela cheia
   win.setIgnoreMouseEvents(true); // os cliques passam
   win.webContents.on('console-message', (e) => log('[tela]', e.message));
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -77,8 +82,8 @@ function start() {
   for (const ev of ['display-metrics-changed', 'display-added', 'display-removed']) screen.on(ev, place);
 
   tray = new Tray(trayIcon());
-  tray.setToolTip('Jarvis: clique para mover');
-  tray.on('click', () => setMoving(!moving));
+  tray.setToolTip(MAC ? 'Jarvis' : 'Jarvis: clique para mover');
+  if (!MAC) tray.on('click', () => setMoving(!moving)); // no Mac, o clique abre o menu
   refreshMenu();
 
   setInterval(checkCtrl, 50);
@@ -144,7 +149,7 @@ function checkCtrl() { // segurar Ctrl em cima por um instante ja permite arrast
   if (on === ctrlReady || (on && mouse.down)) return;
   if (!on) { setMoving(false); return; }
   ctrlReady = true;
-  log('Ctrl em cima: pronto para arrastar');
+  log(KEY, 'em cima: pronto para arrastar');
   win.setIgnoreMouseEvents(false);
   win.webContents.send('moving', true);
 }
@@ -191,9 +196,8 @@ function update() {
 }
 
 function startAudio() {
-  const exe = path.join(__dirname, 'audio', 'ClaudeAudio.exe');
-  if (!fs.existsSync(exe)) { log('falta audio/ClaudeAudio.exe: rode "npm run build-audio"'); return; }
-  const child = spawn(exe, ['watch', '--mouse', ...(system ? ['--system'] : []), ...args.filter((a) => a.startsWith('--name='))], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
+  if (!fs.existsSync(READER)) { log('falta', path.basename(READER), 'na pasta audio: rode "npm run build-audio"'); return; }
+  const child = spawn(READER, ['watch', '--mouse', ...(system ? ['--system'] : []), ...args.filter((a) => a.startsWith('--name='))], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
   audio = child;
   let buf = '';
   child.stdin.on('error', () => {});
@@ -249,7 +253,8 @@ function startDemo() {
   demo = true;
   update();
   refreshMenu();
-  demoAudio = spawn(path.join(__dirname, 'audio', 'ClaudeAudio.exe'), ['watch', '--name=' + path.basename(process.execPath, '.exe')], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
+  // no Mac, a voz pode sair de um processo do sistema, entao a demonstracao ouve o som todo
+  demoAudio = spawn(READER, ['watch', MAC ? '--system' : '--name=' + path.basename(process.execPath, '.exe')], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
   const child = demoAudio;
   child.on('error', (e) => { log('demonstracao:', e.message); endDemo(); });
   child.stdin.on('error', () => {});
@@ -268,8 +273,14 @@ function startDemo() {
   const vol = Number((args.find((a) => a.startsWith('--volume=')) || '').split('=')[1]) || 1;
   // o "true" conta como clique do usuario, exigido para a pagina poder falar
   win.webContents.executeJavaScript(`speakDemo(${JSON.stringify(DEMO_TEXT)}, ${vol})`, true)
-    .then((r) => log('demonstracao:', r, '| quadros', count, '| pico', top), (e) => log('demonstracao falhou:', e.message))
+    .then((r) => { log('demonstracao:', r, '| quadros', count, '| pico', top); if (MAC && !top && child === demoAudio) warning = warnPermission(); }, (e) => log('demonstracao falhou:', e.message))
     .finally(() => { if (child === demoAudio) endDemo(); });
+}
+function warnPermission() { // sem a permissao, o macOS nao da erro: entrega so silencio
+  return dialog.showMessageBox({
+    type: 'warning', message: 'O Jarvis não conseguiu ouvir o som do Mac',
+    detail: 'Se o Mac não estava no mudo, falta a permissão. Abra Ajustes do Sistema > Privacidade e Segurança > Gravação de Tela e do Áudio do Sistema, ligue o Electron na parte de áudio e abra o Jarvis de novo. Se você acabou de permitir, é só repetir a demonstração.',
+  });
 }
 function endDemo() {
   const child = demoAudio;
@@ -281,7 +292,7 @@ function endDemo() {
   lastVoice = Math.max(lastVoice, Date.now() - HIDE_AFTER_MS + 2000);
   update();
   refreshMenu();
-  if (args.includes('--demo')) setTimeout(() => app.quit(), 3500); // "npm run demo" termina sozinho
+  if (args.includes('--demo')) Promise.resolve(warning).then(() => setTimeout(() => app.quit(), 3500)); // "npm run demo" termina sozinho
 }
 
 function refreshMenu() {
@@ -294,7 +305,7 @@ function refreshMenu() {
     { type: 'separator' },
     { label: 'Manter visível durante a chamada', type: 'checkbox', checked: pinned, click: (i) => { pinned = i.checked; log('manter visivel:', pinned); update(); } },
     { label: 'Demonstração com voz', type: 'checkbox', checked: demo, click: () => (demo ? endDemo() : startDemo()) },
-    { label: 'Reagir a todo o som do PC', type: 'checkbox', checked: system, click: (i) => { system = i.checked; stopAudio(); startAudio(); } },
+    { label: `Reagir a todo o som do ${MAC ? 'Mac' : 'PC'}`, type: 'checkbox', checked: system, click: (i) => { system = i.checked; stopAudio(); startAudio(); } },
     { type: 'separator' },
     { label: 'Fechar o Jarvis', click: () => app.quit() },
   ]));
@@ -310,7 +321,7 @@ function trayIcon() { // anel azul desenhado na hora, para nao depender de arqui
     const i = (y * n + x) * 4; // BGRA com alfa pre-multiplicado
     b[i] = 255 * a; b[i + 1] = 190 * a; b[i + 2] = 50 * a; b[i + 3] = 255 * a;
   }
-  return nativeImage.createFromBitmap(b, { width: n, height: n });
+  return nativeImage.createFromBitmap(b, { width: n, height: n, scaleFactor: MAC ? 2 : 1 }); // no Mac: 16 pontos, nitido em tela Retina
 }
 
 let shotN = 0;

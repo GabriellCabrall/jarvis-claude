@@ -1,6 +1,7 @@
 node_modules/
 # gerados por "npm run setup"
 audio/*.exe
+audio/JarvisMac
 # preferências e notas desta máquina
 modo.json
 posicao.json

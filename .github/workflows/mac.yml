@@ -1,0 +1,40 @@
+name: Mac
+on:
+  push:
+    paths: ['audio/mac/**', 'scripts/**', 'main.js', 'package*.json', '.github/workflows/mac.yml']
+permissions:
+  contents: read
+jobs:
+  compilar:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: npm run setup
+      - name: Lista os processos
+        run: ./audio/JarvisMac list
+      - name: Reconhece uma chamada simulada e percebe quando ela termina
+        run: |
+          cat > falso.c <<'C'
+          #include <unistd.h>
+          int main(void) { sleep(6); return 0; }
+          C
+          cc falso.c -o claude
+          (sleep 10) | ./audio/JarvisMac watch --mouse > saida.txt &
+          sleep 1
+          ./claude --voice-call-helper &
+          sleep 2
+          ./audio/JarvisMac list | tee lista.txt
+          sleep 8
+          cat saida.txt
+          grep -q 'chamada de voz' lista.txt
+          grep -q '"left":0' saida.txt
+      - name: Vigia inicia em segundo plano
+        run: |
+          ./audio/JarvisMac start
+          sleep 2
+          pgrep -fl 'JarvisMac vigia' || pgrep -fl vigia
+          pkill -f vigia

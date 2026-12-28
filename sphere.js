@@ -129,11 +129,11 @@ const bandsIn = new Float32Array(BANDS), bands = U.uBands.value;
 jarvis.onVisible((v) => { visible = v; });
 const moveBox = document.getElementById('move'); // moldura do modo de mover; o arraste em si fica no main.js
 jarvis.onMoving((v) => { moveBox.className = v ? 'on' : ''; });
-window.speakDemo = async (text, volume) => { // fala com a voz do Windows, de preferencia em portugues
+window.speakDemo = async (text, volume) => { // fala com a voz do sistema, de preferencia em portugues
   if (!speechSynthesis.getVoices().length) await new Promise((ok) => { speechSynthesis.onvoiceschanged = ok; setTimeout(ok, 2000); });
   const all = speechSynthesis.getVoices().filter((v) => v.localService);
-  const voice = all.find((v) => /^pt-BR/i.test(v.lang) && /maria|francisca|thalita/i.test(v.name)) || all.find((v) => /^pt/i.test(v.lang)) || all[0];
-  if (!voice) throw new Error('nenhuma voz instalada no Windows');
+  const voice = all.find((v) => /^pt-BR/i.test(v.lang) && /maria|francisca|thalita|luciana/i.test(v.name)) || all.find((v) => /^pt/i.test(v.lang)) || all[0];
+  if (!voice) throw new Error('nenhuma voz instalada no computador');
   const u = new SpeechSynthesisUtterance(text);
   u.voice = voice; u.lang = voice.lang; u.volume = volume;
   return new Promise((ok, fail) => {

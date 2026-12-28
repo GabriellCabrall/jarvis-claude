@@ -6,9 +6,9 @@
   "main": "main.js",
   "scripts": {
     "setup": "install-electron && npm run build-audio",
-    "start": "electron .",
-    "demo": "electron . --demo",
-    "build-audio": "cd audio && C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe -nologo -optimize+ -platform:x64 -out:ClaudeAudio.exe ClaudeAudio.cs && C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe -nologo -optimize+ -platform:x64 -target:winexe -out:JarvisVigia.exe JarvisVigia.cs",
+    "start": "node scripts/abrir.mjs",
+    "demo": "node scripts/abrir.mjs --demo",
+    "build-audio": "node scripts/build-audio.mjs",
     "vigia:ligar": "node scripts/vigia.mjs ligar",
     "vigia:desligar": "node scripts/vigia.mjs desligar"
   },
