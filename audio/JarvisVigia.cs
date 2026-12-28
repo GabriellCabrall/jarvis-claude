@@ -41,8 +41,8 @@ static class Vigia {
     bool first; Mutex only = new Mutex(true, "JarvisVigiaClaude", out first);
     if (!first) return;
     Dictionary<int, bool> known = new Dictionary<int, bool>();
-    DateTime lastClaude = DateTime.UtcNow;
-    while ((DateTime.UtcNow - lastClaude).TotalSeconds < 60) {
+    int idle = 0; // voltas seguidas sem claude.exe; nao usa o relogio, que salta quando o PC dorme
+    while (idle < 60) {
       List<int> now = new List<int>(); bool call = false;
       foreach (Process p in Process.GetProcessesByName("claude")) using (p) {
         now.Add(p.Id);
@@ -52,7 +52,7 @@ static class Vigia {
         if (c.IndexOf("--voice-call-helper", StringComparison.OrdinalIgnoreCase) >= 0) call = true;
       }
       foreach (int pid in new List<int>(known.Keys)) if (!now.Contains(pid)) known.Remove(pid);
-      if (now.Count > 0) lastClaude = DateTime.UtcNow;
+      idle = now.Count > 0 ? 0 : idle + 1;
       if (call) OpenJarvis(); // uma vez por chamada: se o usuario fechar o Jarvis, ele nao volta
       Thread.Sleep(1000);
     }
