@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Jarvis</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}canvas{display:block}
+#move{display:none;position:fixed;inset:4px;box-sizing:border-box;border:2px dashed #5cd6ff;border-radius:24px;background:rgba(6,24,40,.35);cursor:grab;touch-action:none}
+#move.on{display:block}#move.drag{cursor:grabbing}
+#move span{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);white-space:nowrap;padding:5px 12px;border-radius:12px;background:rgba(6,24,40,.9);color:#d6f5ff;font:14px "Segoe UI",sans-serif;user-select:none}</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+</head>
+<body><div id="move"><span>Arraste e solte onde quiser</span></div><script type="module" src="./sphere.js"></script></body>
+</html>

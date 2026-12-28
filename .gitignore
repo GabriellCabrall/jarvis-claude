@@ -1,0 +1,8 @@
+node_modules/
+# gerados por "npm run setup"
+audio/*.exe
+# preferências e notas desta máquina
+modo.json
+posicao.json
+BRIEFING.md
+*.log
