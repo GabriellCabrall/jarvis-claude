@@ -68,7 +68,7 @@ O controle fica no **anel azul da bandeja**, perto do relógio. Se ele não apar
 | Mover | Segure **Ctrl** com o mouse em cima, arraste e solte. Ou clique no anel e arraste |
 | Trocar o visual | Botão direito, "Esfera do Jarvis" ou "Rosto do Claude" |
 | Voltar ao lugar original | Botão direito, "Voltar para o canto" |
-| Deixar sempre na tela | Botão direito, "Manter sempre visível" |
+| Não sumir no silêncio | Botão direito, "Manter visível durante a chamada" |
 | Ver e ouvir uma demonstração | Botão direito, "Demonstração com voz" |
 | Reagir a música e outros sons | Botão direito, "Reagir a todo o som do PC" |
 | Fechar | Botão direito, "Fechar o Jarvis" |

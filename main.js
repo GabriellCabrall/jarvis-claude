@@ -36,7 +36,7 @@ let ctrlReady = false;                  // Ctrl segurado com o mouse em cima
 let mouse = { ctrl: false, down: false, since: 0 };
 let moving = false, drag = null, dragTimer = null;
 let cursor = () => screen.getCursorScreenPoint();
-let pinned = false, shown = false, lastVoice = 0, frames = 0, peak = 0;
+let pinned = args.includes('--visivel'), shown = false, lastVoice = 0, frames = 0, peak = 0;
 
 if (!app.requestSingleInstanceLock() || args.includes('--fechar')) app.quit();
 else app.whenReady().then(start);
@@ -45,12 +45,11 @@ app.on('second-instance', (_e, argv) => {
   if (closing) { clearTimeout(closing); closing = null; log('chamada nova: cancelei o fechamento'); }
   if (argv.includes('--demo')) { startDemo(); return; }
   if (argv.includes('--auto')) { log('ja estava aberto'); return; } // abertura automatica: nao fixa na tela
-  pinned = true; update(); refreshMenu(); });
+  pinned = true; log('aberto de novo pelo atalho: manter visivel'); update(); refreshMenu(); });
 app.on('window-all-closed', () => {});
 app.on('before-quit', () => { quitting = true; stopAudio(); if (demoAudio) demoAudio.kill(); });
 
 const logFile = path.join(__dirname, args.some((a) => a.startsWith('--pos-file=')) ? 'teste.log' : 'jarvis.log');
-try { fs.writeFileSync(logFile, ''); } catch {}
 function log(...a) { // registro curto do que o programa fez, sem nada de audio; recomeca a cada abertura
   const line = [new Date().toTimeString().slice(0, 8), ...a].join(' ');
   console.log(line);
@@ -58,6 +57,7 @@ function log(...a) { // registro curto do que o programa fez, sem nada de audio;
 }
 
 function start() {
+  try { fs.writeFileSync(logFile, ''); } catch {} // so quem ficou com a janela zera o registro
   win = new BrowserWindow({
     width: SIZE, height: SIZE, show: false, frame: false, transparent: true, backgroundColor: '#00000000',
     resizable: false, movable: false, minimizable: false, maximizable: false, fullscreenable: false,
@@ -227,8 +227,9 @@ function startAudio() {
 }
 // A ultima chamada terminou: a esfera some e o Jarvis fecha.
 function callEnded() {
-  if (pinned || demo || moving) { log('chamada acabou, mas a esfera esta em uso: continua aberto'); return; }
+  if (demo || moving) { log('chamada acabou, mas esta em demonstracao ou sendo movido: continua aberto'); return; }
   log('chamada acabou: fechando');
+  pinned = false;
   lastVoice = 0;
   update();
   clearTimeout(closing);
@@ -291,7 +292,7 @@ function refreshMenu() {
     { label: 'Mover na tela', type: 'checkbox', checked: moving, click: () => setMoving(!moving) },
     { label: 'Voltar para o canto', click: resetPos },
     { type: 'separator' },
-    { label: 'Manter sempre visível', type: 'checkbox', checked: pinned, click: (i) => { pinned = i.checked; update(); } },
+    { label: 'Manter visível durante a chamada', type: 'checkbox', checked: pinned, click: (i) => { pinned = i.checked; log('manter visivel:', pinned); update(); } },
     { label: 'Demonstração com voz', type: 'checkbox', checked: demo, click: () => (demo ? endDemo() : startDemo()) },
     { label: 'Reagir a todo o som do PC', type: 'checkbox', checked: system, click: (i) => { system = i.checked; stopAudio(); startAudio(); } },
     { type: 'separator' },

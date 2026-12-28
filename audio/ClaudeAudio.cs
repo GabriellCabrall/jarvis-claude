@@ -269,9 +269,12 @@ static class Program {
         nextScan = now.AddMilliseconds(400);
         List<int> want = new List<int>();
         if (system) want.Add(self);
-        else try {
+        try {
           foreach (Session s in Sessions())
-            if (s.State == 1 && s.Name.Equals(procName, StringComparison.OrdinalIgnoreCase) && !want.Contains(s.Pid)) want.Add(s.Pid);
+            if (s.State == 1 && s.Name.Equals(procName, StringComparison.OrdinalIgnoreCase)) {
+              if (!calls.Contains(s.Pid)) calls.Add(s.Pid); // tambem com o som do PC inteiro, para saber quando a chamada acaba
+              if (!system && !want.Contains(s.Pid)) want.Add(s.Pid);
+            }
         } catch (Exception e) { Emit("{\"error\":\"sessoes: " + e.GetType().Name + "\"}"); }
         foreach (int pid in new List<int>(calls)) if (NameOf(pid) == "") {
           calls.Remove(pid);
@@ -280,7 +283,6 @@ static class Program {
           Emit("{\"ended\":" + pid + ",\"left\":" + calls.Count + "}");
         }
         foreach (int pid in want) {
-          if (!system && !calls.Contains(pid)) calls.Add(pid);
           Capture c; DateTime at;
           if (caps.TryGetValue(pid, out c)) { c.LastSeen = now; continue; }
           if (retry.TryGetValue(pid, out at) && now < at) continue;
