@@ -22,14 +22,33 @@ let demoAudio = null, warning = null;
 let system = args.includes('--system'); // som do PC inteiro (plano B)
 const posFile = (args.find((a) => a.startsWith('--pos-file=')) || '').slice(11) || path.join(__dirname, 'posicao.json');
 const modeFile = path.join(__dirname, 'modo.json');
-let mode = (args.find((a) => a.startsWith('--mode=')) || '').slice(7) || loadMode(); // 'esfera' ou 'rosto'
-function loadMode() {
-  try { return JSON.parse(fs.readFileSync(modeFile, 'utf8')).modo === 'rosto' ? 'rosto' : 'esfera'; } catch { return 'esfera'; }
+const COLORS = { azul: 'Azul', verde: 'Verde', amarelo: 'Amarelo', vermelho: 'Vermelho' }; // as cores em si ficam em cores.js
+const saved = loadPrefs();
+let mode = (args.find((a) => a.startsWith('--mode=')) || '').slice(7) || (saved.modo === 'rosto' ? 'rosto' : 'esfera');
+const testColor = (args.find((a) => a.startsWith('--cor=')) || '').slice(6); // teste: usa a cor sem salvar
+const validColor = (c) => (Object.hasOwn(COLORS, c) ? c : 'azul');
+const colors = { esfera: validColor(testColor || saved.corEsfera), rosto: validColor(testColor || saved.corRosto) };
+function loadPrefs() {
+  try { return JSON.parse(fs.readFileSync(modeFile, 'utf8')) || {}; } catch { return {}; }
+}
+function savePrefs() {
+  try { fs.writeFileSync(modeFile, JSON.stringify({ modo: mode, corEsfera: colors.esfera, corRosto: colors.rosto })); }
+  catch (e) { log('nao consegui salvar as preferencias:', e.message); }
+}
+function setColor(which, c) {
+  colors[which] = c;
+  win.webContents.send('colors', colors);
+  log('cor:', which, c);
+  savePrefs();
+  peek();
 }
 function setMode(v) {
   mode = v;
   win.webContents.send('mode', v);
-  try { fs.writeFileSync(modeFile, JSON.stringify({ modo: v })); } catch (e) { log('nao consegui salvar o modo:', e.message); }
+  savePrefs();
+  peek();
+}
+function peek() {
   lastVoice = Math.max(lastVoice, Date.now() - HIDE_AFTER_MS + 6000); // mostra por uns segundos o que foi escolhido
   update();
   refreshMenu();
@@ -89,6 +108,7 @@ function start() {
   setInterval(checkCtrl, 50);
   if (args.includes('--test-move')) testMove();
   if (args.includes('--test-mode')) [[3500, 'rosto'], [8500, 'esfera']].forEach(([ms, v]) => setTimeout(() => { log('modo', v); setMode(v); }, ms));
+  if (args.includes('--test-color')) [[2000, 'esfera', 'verde'], [2100, 'rosto', 'vermelho'], [4000, 'esfera', 'amarelo']].forEach(([ms, w, c]) => setTimeout(() => setColor(w, c), ms));
   ipcMain.once('ready', () => {
     log('esfera pronta');
     startAudio();
@@ -295,10 +315,15 @@ function endDemo() {
   if (args.includes('--demo')) Promise.resolve(warning).then(() => setTimeout(() => app.quit(), 3500)); // "npm run demo" termina sozinho
 }
 
+const colorMenu = (which) => Object.entries(COLORS).map(([c, label]) => (
+  { label, type: 'radio', checked: colors[which] === c, click: () => setColor(which, c) }));
 function refreshMenu() {
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Esfera do Jarvis', type: 'radio', checked: mode === 'esfera', click: () => setMode('esfera') },
     { label: 'Rosto do Claude', type: 'radio', checked: mode === 'rosto', click: () => setMode('rosto') },
+    { type: 'separator' },
+    { label: 'Cor da esfera', submenu: colorMenu('esfera') },
+    { label: 'Cor do rosto', submenu: colorMenu('rosto') },
     { type: 'separator' },
     { label: 'Mover na tela', type: 'checkbox', checked: moving, click: () => setMoving(!moving) },
     { label: 'Voltar para o canto', click: resetPos },
@@ -311,7 +336,7 @@ function refreshMenu() {
   ]));
 }
 
-ipcMain.handle('config', () => ({ demo: demo && mute, mode }));
+ipcMain.handle('config', () => ({ demo: demo && mute, mode, colors }));
 
 function trayIcon() { // anel azul desenhado na hora, para nao depender de arquivo
   const n = 32, b = Buffer.alloc(n * n * 4);

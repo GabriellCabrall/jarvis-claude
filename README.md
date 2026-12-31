@@ -105,13 +105,14 @@ O controle fica no **anel azul da bandeja**, perto do relógio. Se ele não apar
 |---|---|
 | Mover | Segure **Ctrl** com o mouse em cima, arraste e solte. Ou clique no anel e arraste |
 | Trocar o visual | Botão direito, "Esfera do Jarvis" ou "Rosto do Claude" |
+| Trocar a cor | Botão direito, "Cor da esfera" ou "Cor do rosto": azul, verde, amarelo ou vermelho |
 | Voltar ao lugar original | Botão direito, "Voltar para o canto" |
 | Não sumir no silêncio | Botão direito, "Manter visível durante a chamada" |
 | Ver e ouvir uma demonstração | Botão direito, "Demonstração com voz" |
 | Reagir a música e outros sons | Botão direito, "Reagir a todo o som do PC" |
 | Fechar | Botão direito, "Fechar o Jarvis" |
 
-O visual e a posição escolhidos ficam salvos.
+O visual, as cores e a posição escolhidos ficam salvos.
 
 ## Se algo não funcionar
 
@@ -140,6 +141,7 @@ Rode `npm run vigia:desligar`, feche o Jarvis pela bandeja e apague a pasta do p
 |---|---|
 | `main.js` | janela, bandeja, posição e início do leitor de áudio (Electron) |
 | `sphere.js` | esfera (Three.js), sinal de voz e troca de visual |
+| `cores.js` | esquemas de cores da esfera e do rosto |
 | `face.js` | robô, desenhado por fórmulas na placa de vídeo |
 | `audio/ClaudeAudio.cs` | mede o som do Claude (process loopback do WASAPI) |
 | `audio/JarvisVigia.cs` | vigia: abre o Jarvis quando uma chamada começa |

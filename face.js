@@ -1,11 +1,13 @@
 // Modo rosto: uma cabeca de robo esculpida por formula (SDF), sem modelo 3D externo.
 import * as THREE from 'three';
+import { matriz, TINT } from './cores.js';
 
 const FRAG = `
 precision highp float;
 varying vec2 vUv;
 uniform float uTime, uLevel, uFade, uOpen, uWide, uLid, uBrow, uPx;
-uniform vec2 uGaze; uniform vec3 uPos; uniform mat3 uRot; uniform float uBands[32];
+uniform vec3 uCheek; uniform vec2 uGaze; uniform vec3 uPos; uniform mat3 uRot; uniform float uBands[32];
+${TINT}
 
 float smin(float a,float b,float k){ float h=clamp(.5+.5*(b-a)/k,0.,1.); return mix(b,a,h)-k*h*(1.-h); }
 float smax(float a,float b,float k){ return -smin(-a,-b,k); }
@@ -39,7 +41,11 @@ vec3 nrm(vec3 p){ vec2 e=vec2(.0016,-.0016); return normalize(e.xyy*map(p+e.xyy)
 float ao(vec3 p,vec3 n){ float o=0.,s=1.; for(int i=1;i<5;i++){ float h=.035*float(i); o+=(h-map(p+n*h))*s; s*=.7; } return clamp(1.-1.7*o,0.,1.); }
 float band(float x){ float f=clamp(x,0.,1.)*31.; int i=int(f); return mix(uBands[i],uBands[min(i+1,31)],fract(f)); }
 
-const vec3 WHITE=vec3(.965,.985,1.), SKY=vec3(.66,.86,1.), BLUE=vec3(.36,.68,.98), NAVY=vec3(.05,.11,.25), GLOW=vec3(.55,.88,1.);
+#define WHITE tint(vec3(.965,.985,1.))
+#define SKY tint(vec3(.66,.86,1.))
+#define BLUE tint(vec3(.36,.68,.98))
+#define NAVY tint(vec3(.05,.11,.25))
+#define GLOW tint(vec3(.55,.88,1.))
 
 vec3 shade(vec3 p,vec3 rd){
   vec3 n=nrm(p), v=-rd;
@@ -52,8 +58,8 @@ vec3 shade(vec3 p,vec3 rd){
   vec3 alb=WHITE; float emit=0.;
   if(de<=m){ // olhos grandes, escuros e brilhantes
     vec3 e=eyeP(p); vec2 q=e.xy/eyeR().xy; float open=smoothstep(.25,.7,uLid);
-    vec3 c=mix(NAVY,vec3(.16,.48,.92),smoothstep(.15,-.95,q.y)*.85*open);
-    c+=vec3(.35,.75,1.)*smoothstep(.5,.0,length(q-vec2(0,-.62)))*.30*open*(1.+uLevel);
+    vec3 c=mix(NAVY,tint(vec3(.16,.48,.92)),smoothstep(.15,-.95,q.y)*.85*open);
+    c+=tint(vec3(.35,.75,1.))*smoothstep(.5,.0,length(q-vec2(0,-.62)))*.30*open*(1.+uLevel);
     float hl=smoothstep(.36,.29,length((q-vec2(-.30,.40))*vec2(1.,1.15)))+smoothstep(.17,.11,length(q-vec2(.34,-.22)))*.85;
     return mix(c,vec3(1.),clamp(hl,0.,1.)*open)+fre*.12;
   }
@@ -64,14 +70,14 @@ vec3 shade(vec3 p,vec3 rd){
   else if(p.z>0.){
     alb=mix(alb,SKY,smoothstep(.004,-.006,plate(p)));
     vec2 ch=(vec2(abs(p.x),p.y)-vec2(.475,-.125))/vec2(.095,.062);
-    alb=mix(alb,vec3(1.,.70,.74),smoothstep(1.15,.55,length(ch))*.75);
+    alb=mix(alb,uCheek,smoothstep(1.15,.55,length(ch))*.75);
     float cav=cavity(p);
     if(cav<.010){ vec3 mp=mouthP(p),r=mouthR(); float w=1.-smoothstep(.0,.010,cav);
-      vec3 c=mix(vec3(.10,.15,.33),vec3(1.,.52,.55),smoothstep(-.10,-.30,(mp.y+r.y*.12)/r.y)*smoothstep(.08,.35,uOpen));
+      vec3 c=mix(tint(vec3(.10,.15,.33)),vec3(1.,.52,.55),smoothstep(-.10,-.30,(mp.y+r.y*.12)/r.y)*smoothstep(.08,.35,uOpen));
       alb=mix(alb,c,w); occ=mix(occ,1.,w); }
   }
-  vec3 c=alb*(.42+.66*dif+.05*dot(n,up))*mix(vec3(.62,.76,.95),vec3(1.),occ);
-  c+=spec*.30*occ+vec3(.45,.78,1.)*(pow(max(dot(n,rim),0.),2.)*.20+fre*.16);
+  vec3 c=alb*(.42+.66*dif+.05*dot(n,up))*mix(tint(vec3(.62,.76,.95)),vec3(1.),occ);
+  c+=spec*.30*occ+tint(vec3(.45,.78,1.))*(pow(max(dot(n,rim),0.),2.)*.20+fre*.16);
   return c+GLOW*emit*.45;
 }
 
@@ -91,7 +97,7 @@ void main(){
   float u=clamp((along-r0)/max(len,.001),0.,1.);
   float dRay=length(vec2(side,along-r0-u*max(len,0.)))-.030;
   float ray=smoothstep(px*6.,-px*2.,dRay)*(.80+uLevel*.20);
-  vec3 rc=mix(BLUE,vec3(.78,.94,1.),clamp((along-r0)/.30,0.,1.));
+  vec3 rc=mix(BLUE,tint(vec3(.78,.94,1.)),clamp((along-r0)/.30,0.,1.));
   float halo=exp(-max(R-.95,0.)*4.2)*(.08+uLevel*.24)*smoothstep(1.62,1.2,R);
   acc=vec4(GLOW*halo,halo*.8);
   acc=mix(acc,vec4(rc,1.),ray);
@@ -110,7 +116,7 @@ export function createFace() {
   const U = {
     uTime: { value: 0 }, uLevel: { value: 0 }, uFade: { value: 0 }, uOpen: { value: 0 }, uWide: { value: 0 },
     uLid: { value: 0 }, uBrow: { value: 0 }, uPx: { value: 460 }, uGaze: { value: new THREE.Vector2() },
-    uPos: { value: new THREE.Vector3() }, uRot: { value: new THREE.Matrix3() }, uBands: { value: new Float32Array(32) },
+    uPos: { value: new THREE.Vector3() }, uRot: { value: new THREE.Matrix3() }, uBands: { value: new Float32Array(32) }, uTint: { value: matriz('azul') }, uCheek: { value: new THREE.Vector3(1, 0.70, 0.74) },
   };
   const scene = new THREE.Scene(), camera = new THREE.Camera();
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
@@ -129,6 +135,11 @@ export function createFace() {
 
   return {
     scene, camera,
+    setColor(cor) {
+      U.uTint.value.copy(matriz(cor));
+      if (cor === 'vermelho') U.uCheek.value.set(1, 0.42, 0.46); // mais forte, para aparecer no visor vermelho
+      else U.uCheek.value.set(1, 0.70, 0.74);
+    },
     dispose() { quad.geometry.dispose(); quad.material.dispose(); },
     update(s) { // s: t, dt, level, bands, fade, mouth, px
       const { t, dt } = s, ease = (k) => 1 - Math.exp(-dt * k);

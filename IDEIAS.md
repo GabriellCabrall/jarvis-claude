@@ -6,7 +6,8 @@ O que não está marcado ainda não foi feito.
 
 Uma janelinha aberta pelo menu da bandeja, com prévia ao vivo.
 
-- [ ] Escolher a cor da esfera e a cor do rosto, cada uma separada ou as duas iguais.
+- [x] Escolher a cor da esfera e a cor do rosto, cada uma separada, entre quatro cores prontas (no menu da bandeja).
+- [ ] Escolher qualquer cor, fora das prontas.
 - [ ] Controle de transparência, para ficar com cara de holograma, inclusive o robozinho.
 
 Sugestões para completar, ainda por decidir:
