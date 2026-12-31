@@ -109,13 +109,14 @@ The controls are in the **blue ring in the system tray**, near the clock. If you
 |---|---|
 | Move it | Hold **Ctrl** with the mouse over it, drag and release. Or click the ring and drag |
 | Change the look | Right-click, "Esfera do Jarvis" (Jarvis sphere) or "Rosto do Claude" (Claude face) |
+| Change the color | Right-click, "Cor da esfera" (Sphere color) or "Cor do rosto" (Face color): azul (blue), verde (green), amarelo (yellow) or vermelho (red) |
 | Return to the original spot | Right-click, "Voltar para o canto" (Back to the corner) |
 | Keep it visible during silence | Right-click, "Manter visível durante a chamada" (Keep visible during the call) |
 | See and hear a demo | Right-click, "Demonstração com voz" (Voice demo) |
 | React to music and other sounds | Right-click, "Reagir a todo o som do PC" (React to all PC sound) |
 | Close it | Right-click, "Fechar o Jarvis" (Close Jarvis) |
 
-The chosen look and position are saved.
+The chosen look, colors and position are saved.
 
 ## Troubleshooting
 
@@ -144,6 +145,7 @@ Run `npm run vigia:desligar`, close Jarvis from the tray and delete the project 
 |---|---|
 | `main.js` | window, tray, position and audio reader startup (Electron) |
 | `sphere.js` | sphere (Three.js), voice signal and look switching |
+| `cores.js` | color schemes for the sphere and the face |
 | `face.js` | robot, drawn with formulas on the GPU |
 | `audio/ClaudeAudio.cs` | measures Claude's sound (WASAPI process loopback) |
 | `audio/JarvisVigia.cs` | watcher: opens Jarvis when a call starts |

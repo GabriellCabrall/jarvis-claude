@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { matriz, TINT } from './cores.js';
 
 const BANDS = 32;
 const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, premultipliedAlpha: true });
@@ -16,6 +17,7 @@ scene.add(root);
 const U = {
   uTime: { value: 0 }, uLevel: { value: 0 }, uFade: { value: 0 },
   uBands: { value: new Float32Array(BANDS) }, uPx: { value: renderer.getPixelRatio() },
+  uTint: { value: matriz('azul') },
 };
 const holo = (o) => new THREE.ShaderMaterial({
   uniforms: { ...U, ...(o.uniforms || {}) }, vertexShader: o.v, fragmentShader: o.f,
@@ -31,7 +33,7 @@ const NOISE = `
   float wave(vec3 p){ return sin(p.x*3.1+uTime*1.3)*sin(p.y*3.7-uTime*1.1)*sin(p.z*3.3+uTime*.9)
     + .5*sin(p.x*6.3-uTime*2.1)*sin(p.y*5.9+uTime*1.7)*sin(p.z*6.7); }`;
 // Saida com alfa pre-multiplicado e um pouco menor que a luz: da o ar de holograma.
-const OUT = `void emit(vec3 c, float a){ a=clamp(a,0.,1.)*uFade; gl_FragColor=vec4(c*a, a*.8); }`;
+const OUT = `${TINT} void emit(vec3 c, float a){ a=clamp(a,0.,1.)*uFade; gl_FragColor=vec4(tint(c)*a, a*.8); }`;
 
 // Brilho de fundo
 const glow = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), holo({
@@ -117,12 +119,19 @@ let mouth = 0;                       // abertura da boca, no modo rosto
 let wanted = 'esfera', current = 'esfera', face = null;
 jarvis.onMode(setMode);
 async function setMode(v) { // o rosto so e carregado quando escolhido, e sai da memoria ao voltar para a esfera
-  if (v === 'rosto' && !face) face = (await import('./face.js')).createFace();
+  if (v === 'rosto' && !face) { face = (await import('./face.js')).createFace(); face.setColor(colors.rosto); }
   wanted = v;
 }
 function applyMode() {
   current = wanted;
   if (current === 'esfera' && face) { face.dispose(); face = null; }
+}
+let colors = { esfera: 'azul', rosto: 'azul' };
+jarvis.onColors(setColors);
+function setColors(c) {
+  colors = c;
+  U.uTint.value.copy(matriz(c.esfera));
+  if (face) face.setColor(c.rosto);
 }
 let demo = false, visible = false, target = 0, level = 0, fade = 0, lastAudio = 0;
 const bandsIn = new Float32Array(BANDS), bands = U.uBands.value;
@@ -196,6 +205,7 @@ function frame(now) {
 }
 const cfg = await jarvis.config();
 demo = cfg.demo;
+setColors(cfg.colors);
 await setMode(cfg.mode);
 current = wanted;
 requestAnimationFrame(frame);
