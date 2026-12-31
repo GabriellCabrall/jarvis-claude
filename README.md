@@ -1,30 +1,34 @@
-# Jarvis para o Claude
+# Jarvis for Claude
 
-Um companheiro que flutua na tela do Windows ou do Mac e reage à voz do Claude durante as chamadas de voz do Claude Code (`/voice call`).
+A companion that floats on your Windows or Mac screen and reacts to Claude's voice during Claude Code voice calls (`/voice call`).
 
-| Esfera do Jarvis | Rosto do Claude |
+[Versão em português](https://github.com/GabriellCabrall/jarvis-claude/blob/329fe605d186b8dc0072ee6b57a9beb92f071f23/README.md)
+
+| Jarvis sphere | Claude face |
 |---|---|
-| ![Esfera holográfica azul com anéis e partículas](docs/esfera.png) | ![Robozinho branco e azul com olhos grandes](docs/rosto.png) |
-| Anéis e partículas que pulsam com a voz | Olha em volta, pisca e mexe a boca enquanto fala |
+| ![Blue holographic sphere with rings and particles](docs/esfera.png) | ![Small white and blue robot with big eyes](docs/rosto.png) |
+| Rings and particles that pulse with the voice | Looks around, blinks and moves its mouth while speaking |
 
-- A janela é transparente, fica por cima das outras e deixa os cliques passarem.
-- Aparece quando sai som e some depois de 12 segundos de silêncio.
-- Pode abrir sozinho quando a chamada começa e fecha quando ela termina.
+- The window is transparent, stays on top of the others and lets clicks pass through.
+- It appears when there is sound and disappears after 12 seconds of silence.
+- It can open by itself when a call starts, and closes when the call ends.
 
-## O que você precisa
+The app menus and some command names are in Portuguese. This guide shows the original label with its translation.
 
-Para Mac, veja [No Mac](#no-mac).
+## Requirements
+
+For Mac, see [On Mac](#on-mac).
 
 - **Windows 11**
-- **[Node.js](https://nodejs.org)** 22.12 ou mais novo
-- **[Git](https://git-scm.com/download/win)**, para baixar o projeto
-- **Claude Code** com chamadas de voz (`/voice call`)
+- **[Node.js](https://nodejs.org)** 22.12 or newer
+- **[Git](https://git-scm.com/download/win)**, to download the project
+- **Claude Code** with voice calls (`/voice call`)
 
-Não precisa instalar compilador: o projeto usa o de C# que já vem no Windows.
+You don't need to install a compiler: the project uses the C# one that ships with Windows.
 
-## Instalar
+## Install
 
-Abra o PowerShell na pasta onde quer guardar o projeto e rode, uma linha por vez:
+Open PowerShell in the folder where you want to keep the project and run, one line at a time:
 
 ```powershell
 git clone https://github.com/GabriellCabrall/jarvis-claude.git
@@ -33,44 +37,44 @@ npm install
 npm run setup
 ```
 
-- `npm install` baixa as bibliotecas.
-- `npm run setup` baixa o Electron, que é a janela do programa, e monta os dois programas da pasta `audio`.
+- `npm install` downloads the libraries.
+- `npm run setup` downloads Electron, which provides the app window, and builds the two programs in the `audio` folder.
 
-Para conferir se deu certo, sem precisar de chamada:
+To check that it worked, without needing a call:
 
 ```powershell
 npm run demo
 ```
 
-A esfera deve aparecer no canto inferior direito e falar uma frase com a voz do Windows. Depois, a demonstração fecha sozinha.
+The sphere should appear in the bottom right corner and speak a sentence using the Windows voice. The demo then closes by itself.
 
-## Abrir sozinho nas chamadas
+## Open automatically on calls
 
-O **vigia** é um programa pequeno, sem janela, que inicia junto com o Claude Code. Quando você começa uma chamada, ele abre o Jarvis. Para ligar:
+The **watcher** (`vigia`) is a small windowless program that starts along with Claude Code. When you start a call, it opens Jarvis. To turn it on:
 
 ```powershell
 npm run vigia:ligar
 ```
 
-Depois, abra uma sessão nova do Claude Code e use `/voice call`.
+Then open a new Claude Code session and use `/voice call`.
 
-- O comando acrescenta um gancho `SessionStart` ao `settings.json` do Claude Code e guarda uma cópia do arquivo anterior em `settings.json.antes-do-jarvis`.
-- O vigia usa cerca de 22 MB de memória e se encerra um minuto depois que não há mais nenhum Claude Code aberto.
-- Se mudar a pasta do projeto de lugar, rode o comando de novo.
-- Para desligar: `npm run vigia:desligar`.
+- The command adds a `SessionStart` hook to Claude Code's `settings.json` and keeps a copy of the previous file in `settings.json.antes-do-jarvis`.
+- The watcher uses about 22 MB of memory and exits one minute after the last Claude Code instance closes.
+- If you move the project folder, run the command again.
+- To turn it off: `npm run vigia:desligar`.
 
-## No Mac
+## On Mac
 
-> **Em teste:** esta versão compila e reconhece uma chamada simulada em um Mac do GitHub, mas ainda não foi testada em uma chamada de voz de verdade.
+> **Experimental:** this version builds and detects a simulated call on a GitHub-hosted Mac, but it has not been tested on a real voice call yet.
 
-Você precisa de:
+You need:
 
-- **macOS 14.2** ou mais novo
-- **[Node.js](https://nodejs.org)** 22.12 ou mais novo
-- **Ferramentas da Apple**, que incluem o Git e o compilador: rode `xcode-select --install` no Terminal e espere terminar. Se disser que já estão instaladas, tudo bem
-- **Claude Code** com chamadas de voz (`/voice call`)
+- **macOS 14.2** or newer
+- **[Node.js](https://nodejs.org)** 22.12 or newer
+- **Apple's command line tools**, which include Git and the compiler: run `xcode-select --install` in Terminal and wait for it to finish. If it says they are already installed, you're all set
+- **Claude Code** with voice calls (`/voice call`)
 
-No Terminal, uma linha por vez:
+In Terminal, one line at a time:
 
 ```bash
 cd ~
@@ -81,73 +85,73 @@ npm run setup
 npm run demo
 ```
 
-Na primeira vez, o Mac pergunta se o **Electron** pode gravar o áudio do sistema. Permita e rode `npm run demo` de novo: a esfera deve aparecer, falar uma frase e se mexer com a voz. O Jarvis só mede o volume, mas o Mac usa essa mesma permissão para tudo.
+The first time, macOS asks whether **Electron** can record system audio. Allow it and run `npm run demo` again: the sphere should appear, speak a sentence and move with the voice. Jarvis only measures the volume, but macOS uses this same permission for everything.
 
-Para abrir sozinho nas chamadas, rode `npm run vigia:ligar` e abra uma sessão nova do Claude Code. Para abrir na mão, use `npm start`.
+To open it automatically on calls, run `npm run vigia:ligar` and open a new Claude Code session. To open it manually, use `npm start`.
 
-O que muda em relação ao Windows:
+What changes compared to Windows:
 
-- O anel azul fica na **barra de menus**, no alto da tela. Clique nele para abrir o menu e, por exemplo, trocar a esfera pelo "Rosto do Claude".
-- Para mover, segure **Command (⌘)** em vez de Ctrl.
-- Guarde o projeto na sua pasta pessoal, como acima. Em Documentos ou na Mesa, o Mac pede outra permissão.
+- The blue ring is in the **menu bar**, at the top of the screen. Click it to open the menu and, for example, switch from the sphere to "Rosto do Claude" (Claude face).
+- To move it, hold **Command (⌘)** instead of Ctrl.
+- Keep the project in your home folder, as above. In Documents or Desktop, macOS asks for another permission.
 
-Se a janela aparece mas não se mexe com a voz, abra Ajustes do Sistema > Privacidade e Segurança > Gravação de Tela e do Áudio do Sistema e ligue o Electron.
+If the window appears but doesn't move with the voice, open System Settings > Privacy & Security > Screen & System Audio Recording and enable Electron.
 
-Para pedir ajuda com um problema, mande um print, o arquivo `jarvis.log` da pasta do projeto e o resultado de `./audio/JarvisMac list`, rodado durante uma chamada.
+To ask for help with a problem, send a screenshot, the `jarvis.log` file from the project folder and the output of `./audio/JarvisMac list`, run during a call.
 
-## Usar
+## Usage
 
-Sem o vigia, abra com dois cliques em `Abrir Jarvis.cmd`.
+Without the watcher, double-click `Abrir Jarvis.cmd` to open it.
 
-O controle fica no **anel azul da bandeja**, perto do relógio. Se ele não aparecer, clique na setinha `^`.
+The controls are in the **blue ring in the system tray**, near the clock. If you don't see it, click the `^` arrow.
 
-| Para | Faça |
+| To | Do this |
 |---|---|
-| Mover | Segure **Ctrl** com o mouse em cima, arraste e solte. Ou clique no anel e arraste |
-| Trocar o visual | Botão direito, "Esfera do Jarvis" ou "Rosto do Claude" |
-| Trocar a cor | Botão direito, "Cor da esfera" ou "Cor do rosto": azul, verde, amarelo ou vermelho |
-| Voltar ao lugar original | Botão direito, "Voltar para o canto" |
-| Não sumir no silêncio | Botão direito, "Manter visível durante a chamada" |
-| Ver e ouvir uma demonstração | Botão direito, "Demonstração com voz" |
-| Reagir a música e outros sons | Botão direito, "Reagir a todo o som do PC" |
-| Fechar | Botão direito, "Fechar o Jarvis" |
+| Move it | Hold **Ctrl** with the mouse over it, drag and release. Or click the ring and drag |
+| Change the look | Right-click, "Esfera do Jarvis" (Jarvis sphere) or "Rosto do Claude" (Claude face) |
+| Change the color | Right-click, "Cor da esfera" (Sphere color) or "Cor do rosto" (Face color): azul (blue), verde (green), amarelo (yellow) or vermelho (red) |
+| Return to the original spot | Right-click, "Voltar para o canto" (Back to the corner) |
+| Keep it visible during silence | Right-click, "Manter visível durante a chamada" (Keep visible during the call) |
+| See and hear a demo | Right-click, "Demonstração com voz" (Voice demo) |
+| React to music and other sounds | Right-click, "Reagir a todo o som do PC" (React to all PC sound) |
+| Close it | Right-click, "Fechar o Jarvis" (Close Jarvis) |
 
-O visual, as cores e a posição escolhidos ficam salvos.
+The chosen look, colors and position are saved.
 
-## Se algo não funcionar
+## Troubleshooting
 
-- **Nada aparece na chamada:** a janela só surge quando sai som. Veja se o anel está na bandeja; se não estiver, abra o `Abrir Jarvis.cmd`.
-- **O Jarvis não abre sozinho:** rode `npm run vigia:ligar` e abra uma sessão nova do Claude Code.
-- **"Falta o JarvisVigia.exe" ou "falta audio/ClaudeAudio.exe":** rode `npm run setup`.
-- **O `setup` falha ao substituir um arquivo:** feche o Jarvis e todas as sessões do Claude Code, espere um minuto e tente de novo.
+- **Nothing appears during the call:** the window only shows up when there is sound. Check that the ring is in the tray; if it isn't, open `Abrir Jarvis.cmd`.
+- **Jarvis doesn't open by itself:** run `npm run vigia:ligar` and open a new Claude Code session.
+- **"Falta o JarvisVigia.exe" or "falta audio/ClaudeAudio.exe"** (missing file): run `npm run setup`.
+- **`setup` fails to replace a file:** close Jarvis and all Claude Code sessions, wait a minute and try again.
 
-## Quanto usa
+## Resource usage
 
-Medido em um PC com RTX 5060: cerca de 210 MB de memória e 4% do processador com a esfera ou o rosto na tela.
+Measured on a PC with an RTX 5060: about 210 MB of memory and 4% CPU with the sphere or the face on screen.
 
-## Privacidade
+## Privacy
 
-O leitor de áudio mede só o volume e o espectro do som que sai do `claude.exe`, em memória. Não grava áudio, não usa o microfone e não envia nada pela internet. A opção "Reagir a todo o som do PC" mede o som do computador inteiro, do mesmo jeito.
+The audio reader only measures the volume and spectrum of the sound coming out of `claude.exe`, in memory. It doesn't record audio, doesn't use the microphone and doesn't send anything over the internet. The "Reagir a todo o som do PC" option measures the sound of the whole computer, in the same way.
 
-Para o arraste com Ctrl funcionar, ele também verifica se a tecla Ctrl e o botão principal do mouse estão apertados. Nenhuma outra tecla é lida, e nada disso é guardado.
+For Ctrl-dragging to work, it also checks whether the Ctrl key and the main mouse button are pressed. No other key is read, and none of this is stored.
 
-## Desinstalar
+## Uninstall
 
-Rode `npm run vigia:desligar`, feche o Jarvis pela bandeja e apague a pasta do projeto.
+Run `npm run vigia:desligar`, close Jarvis from the tray and delete the project folder.
 
-## Como é feito
+## How it's built
 
-| Arquivo | O que faz |
+| File | What it does |
 |---|---|
-| `main.js` | janela, bandeja, posição e início do leitor de áudio (Electron) |
-| `sphere.js` | esfera (Three.js), sinal de voz e troca de visual |
-| `cores.js` | esquemas de cores da esfera e do rosto |
-| `face.js` | robô, desenhado por fórmulas na placa de vídeo |
-| `audio/ClaudeAudio.cs` | mede o som do Claude (process loopback do WASAPI) |
-| `audio/JarvisVigia.cs` | vigia: abre o Jarvis quando uma chamada começa |
-| `audio/mac/main.swift` | leitor de áudio e vigia do Mac (Core Audio taps) |
-| `scripts/build-audio.mjs` | monta os programas da pasta `audio` |
-| `scripts/abrir.mjs` | abre o Jarvis no Windows e no Mac |
-| `scripts/vigia.mjs` | liga e desliga o vigia no Claude Code |
+| `main.js` | window, tray, position and audio reader startup (Electron) |
+| `sphere.js` | sphere (Three.js), voice signal and look switching |
+| `cores.js` | color schemes for the sphere and the face |
+| `face.js` | robot, drawn with formulas on the GPU |
+| `audio/ClaudeAudio.cs` | measures Claude's sound (WASAPI process loopback) |
+| `audio/JarvisVigia.cs` | watcher: opens Jarvis when a call starts |
+| `audio/mac/main.swift` | Mac audio reader and watcher (Core Audio taps) |
+| `scripts/build-audio.mjs` | builds the programs in the `audio` folder |
+| `scripts/abrir.mjs` | opens Jarvis on Windows and Mac |
+| `scripts/vigia.mjs` | turns the watcher on and off in Claude Code |
 
-O vigia reconhece a chamada pelo processo `--voice-call-helper` do Claude Code. É um detalhe interno, que pode mudar em versões futuras.
+The watcher detects a call through Claude Code's `--voice-call-helper` process. That is an internal detail and may change in future versions.
